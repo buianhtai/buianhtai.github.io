@@ -1,0 +1,43 @@
+id: https://example.org/agentic-orders
+name: agentic_orders
+description: Example contracts for read-only shipment observations.
+version: 1.0.0
+prefixes:
+  linkml: https://w3id.org/linkml/
+  agentic_orders: https://example.org/agentic-orders/
+default_prefix: agentic_orders
+imports:
+  - linkml:types
+default_range: string
+enums:
+  ShipmentStatus:
+    permissible_values:
+      IN_TRANSIT:
+      DELIVERED:
+      EXCEPTION:
+      UNKNOWN:
+classes:
+  OrderLookupRequest:
+    description: Request to look up a shipment by its order identifier.
+    attributes:
+      order_id:
+        description: Identifier from the authoritative order service.
+        required: true
+  ShipmentObservation:
+    description: Typed observation linked to a source record.
+    attributes:
+      order_id:
+        required: true
+      shipment_id:
+        required: true
+      observed_status:
+        range: ShipmentStatus
+        required: true
+      observed_at:
+        range: datetime
+        required: true
+      evidence_ref:
+        description: Source record reference, not a proof by itself.
+        required: true
+      model_version:
+        required: true
