@@ -1,0 +1,542 @@
+---
+title: "Beyond Prompts: Ontology-Driven Agentic AI with OHI"
+description: "A practical architecture guide to OHI and LinkML, with interactive diagrams and a verified fixture-based MCP contract lab for coding agents and multi-agent handoffs."
+pubDate: 2026-12-18
+tags: ["ai-agents", "architecture", "ontology", "coding-agent", "mcp", "multi-agent", "testing"]
+lang: "en"
+category: "ai"
+featured: false
+draft: false
+---
+
+import DiagramEmbed from '../../../components/mdx/DiagramEmbed.astro';
+import Callout from '../../../components/mdx/Callout.astro';
+
+![One model, three agentic workflows](/diagrams/ohi-agentic-cover.svg)
+
+<Callout color="teal">
+  [Open the full interactive visual edition](/diagrams/ohi-agentic-ai.html) for selectable components, guided architecture walkthroughs, and a six-case contract lab. The native article below includes interactive diagrams and the complete examples.
+</Callout>
+
+Writing code is becoming easier. Building software that behaves correctly, understands its domain, and can be safely changed remains difficult.
+
+Agentic AI faces a similar challenge. Giving an LLM tools, memory, and the ability to plan does not necessarily mean it understands the environment in which it operates.
+
+Consider three everyday questions:
+
+- A customer-service agent is asked to resolve a delayed order. What is the difference between an order, a shipment, and a delivery?
+- A coding agent is asked to change how users inherit permissions. Which API contracts, consumers, policies, and tests are affected?
+- A group of specialized agents must collaborate on an incident. Are they using the same definitions of a service, an incident, an error, and a verified root cause?
+
+All three are problems of meaning, not simply access to information or model intelligence.
+
+What if agents, applications, and software engineers could work from a common, versioned representation of domain knowledge?
+
+That is the idea worth exploring with [OHI](https://ohi.dev/).
+
+## 1. From prompt engineering to semantic engineering
+
+A typical agent combines an LLM with instructions, retrieved context, tools, and an execution loop. As its responsibilities grow, more domain knowledge tends to accumulate in prompts, skills, API descriptions, documentation, and application code.
+
+These sources are valuable, but they can diverge. Two agents may use different terms for the same entity. A tool description may lag behind its real API. A migration may change the meaning of an existing field without updating its documentation.
+
+An **ontology** is an explicit representation of the concepts in a domain, what they mean, and how they relate. It can also express selected constraints and classifications.
+
+A small commerce ontology, for example, could define Order, Shipment, Customer, Product and Refund as separate concepts. It could express that orders contain items, that shipments fulfill items, and that a refund concerns a payment or order.
+
+An ontology is not the operational data itself. It defines what a shipment means; a live order service tells an agent whether a particular shipment has arrived.
+
+| Layer | Question it answers |
+|---|---|
+| Ontology | What does this concept mean, and how does it relate to others? |
+| Schema and API contract | What structure and values are accepted? |
+| Knowledge and retrieval | What supporting information can I find? |
+| Runtime data | What is true about this particular entity now? |
+| Policy and workflow | What actions are allowed, and under which conditions? |
+| Agent | What should I do next, given the user's intent and evidence? |
+
+These layers can inform one another without becoming a single system. The goal is to give agents a consistent vocabulary while preserving authoritative data, permissions, and business logic.
+
+## 2. What is OHI?
+
+OHI is an ontology package manager maintained by NeverBlink. It provides a registry of reusable ontologies and tooling for discovering and retrieving releases, including their dependencies. Its manifest and lockfile help teams resolve the same artifacts reproducibly.
+
+Think of Maven or npm, but for semantic definitions rather than software libraries.
+
+OHI LinkML is the complementary modeling tool. It can validate local LinkML schemas, import supported ontology representations, and generate schemas, language models, and knowledge representations.
+
+| Capability | Role in an agentic system |
+|---|---|
+| Ontology discovery | Find relevant standards instead of inventing every vocabulary. |
+| Version and dependency management | Keep agents, developers, and CI aligned on selected definitions. |
+| LinkML validation | Detect modeling inconsistencies before publishing artifacts. |
+| Format conversion | Adapt approved definitions to different technology stacks. |
+| Artifact generation | Produce JSON Schema, language types, graph models, documentation, and agent-oriented knowledge bundles. |
+
+The CLI and SDKs are licensed under Apache 2.0; individual ontologies have their own licenses. Available formats and generators vary by artifact and release. Conversions can lose semantic information and must be reviewed.
+
+OHI is not an LLM, a vector store, an inference engine for every ontology, an agent orchestrator, or a policy-enforcement system. It is a useful building block for semantic engineering.
+
+Sources: [OHI documentation](https://ohi.dev/docs/), [FAQ](https://ohi.dev/docs/faq/), [OHI LinkML](https://linkml.ohi.dev/docs/), [source code](https://github.com/NeverBlink-OSS/ohi).
+
+## 3. High-level architecture: one model, multiple representations
+
+The diagram shows the logical capabilities of the tools, not the internal production topology of the OHI registry.
+
+<DiagramEmbed src="/diagrams/ohi-agentic-ai.html?view=ohi-flow" title="OHI dependency and generation workflow" height={765} />
+
+A team can reuse standard concepts, define its own domain-specific vocabulary, and generate only the artifacts it actually needs. For example, an agent platform can reuse W3C PROV-O as a starting vocabulary for recording provenance while maintaining its own runtime event contracts.
+
+A small dependency-management example:
+
+```bash
+ohi init semantic-model
+cd semantic-model
+ohi add w3c/prov-o@2013 --format owl-turtle
+ohi sync --locked
+```
+
+Version the manifest and lockfile together. Pin the toolchain version separately, review provenance and licenses, and check that the selected ontology format preserves the semantics the application requires.
+
+This is more than package management: it enables a repeatable workflow for producing **semantic artifacts as code**.
+
+Sources: [CLI reference](https://ohi.dev/docs/reference/cli/), [project files](https://ohi.dev/docs/reference/project-files/), [generators](https://linkml.ohi.dev/docs/generators/).
+
+## 4. Reference architecture for ontology-aware agentic AI
+
+How might this fit into a real agent platform?
+
+<DiagramEmbed src="/diagrams/ohi-agentic-ai.html?view=agent-architecture" title="Ontology-aware agentic AI reference architecture" height={890} />
+
+The design-time layer resolves dependencies, integrates existing schemas, validates models, and publishes reviewed artifacts. The runtime layer obtains relevant definitions and uses them to support decisions.
+
+A few components deserve special attention:
+
+- **Domain mapper:** translates existing schemas and approved vocabularies into a semantic model. It documents constructs that cannot be mapped faithfully. It does not supersede the existing source of truth.
+- **Semantic artifact registry:** a proposed private Git or artifact repository. It stores versions, checksums, mapping manifests and generated outputs. It is not a claim that OHI provides a built-in private registry.
+- **Context resolver:** identifies relevant concepts, relationships and tool mappings for each task. It fetches live context through access-controlled systems and avoids placing a whole ontology in a prompt.
+- **Agent runtime:** performs intent classification, planning, tool selection, memory and execution using any suitable framework.
+- **Execution and verification:** checks contracts, authorization, business rules and postconditions using actual tools, APIs and policies.
+
+A semantic preflight is an additional check. It is never an authorization boundary on its own. Runtime actions still require enforcement by the tool or domain system using the caller's delegated authority.
+
+Keeping OHI out of the per-request execution path is a sensible starting point. Agents consume pinned local artifacts or internal cached projections rather than contacting a public ontology registry for every action.
+
+## 5. Where this becomes useful: agentic design patterns
+
+### 5.1 Context engineering and semantic retrieval
+
+A search system can retrieve documents containing the word “account” without knowing whether they concern a customer account, a billing account, or an identity account.
+
+A context resolver can combine canonical concepts, curated aliases, lexical or embedding search, and knowledge-graph relationships. It then retrieves evidence appropriate to the task.
+
+The expected benefit is a more focused and interpretable context package. An ambiguous match should trigger clarification. Token savings and answer quality must be measured, not assumed.
+
+### 5.2 Tool discovery and semantic agent routing
+
+A tool catalogue usually tells a model which operations are callable. A separate semantic mapping can associate those operations with business concepts and capabilities.
+
+For example, a refund-related request may require access to orders, payments, eligibility policies, and a refund action. An ontology-assisted router could narrow the eligible agents and tools before model-based selection.
+
+A domain ontology alone cannot infer the correct tool. Developers must maintain and test the mapping between concepts, APIs, and capabilities.
+
+### 5.3 Goal-driven planning and workflow execution
+
+Agents can describe a plan in terms of domain concepts, intended outcomes, prerequisites, and candidate actions. Formal or application-level validators can check selected constraints before the plan proceeds.
+
+For a shipment exception, a plan might first identify an order, inspect its shipments, and check whether an alternative fulfillment option is available. The workflow engine or service validates current conditions and allowed transitions.
+
+An ontology is not automatically a planner, a complete state machine, or an executable business rule. The plan verifier and policy integration must be implemented separately.
+
+### 5.4 Multi-agent interoperability
+
+Different agents may use different models, frameworks, and tools. A common domain vocabulary and versioned message contracts could reduce ambiguity at agent handoffs.
+
+Instead of passing only natural-language summaries, an agent could provide a typed result with entity references, observations, evidence identifiers, and the semantic model version. The receiving agent validates that payload and retrieves any additional facts it needs.
+
+This complements communication protocols such as MCP for tool access and agent-to-agent messaging mechanisms for handoffs. It does not replace them or guarantee interoperability without agreed contracts.
+
+### 5.5 Structured memory and agent provenance
+
+Agents could represent durable memory as typed observations, decisions and task outcomes, each linked to its source, timestamp, scope and confidence or verification status.
+
+For example, distinguish “customer requested a replacement” from “replacement was authorized” and “replacement was dispatched.” Preserve provenance when a later observation contradicts an earlier one.
+
+The ontology supplies selected definitions; it does not supply the memory store, retention policy, access controls, conflict resolution or truth verification. Those remain separate responsibilities.
+
+### 5.6 Model portability and hybrid AI
+
+Many agent systems depend on a particular LLM to interpret long descriptions of their domain. Moving selected schema validation, entity mapping, and rule evaluation into deterministic components could reduce that dependency.
+
+Smaller models might handle bounded classification and extraction while stronger models handle ambiguous reasoning. A semantic model cannot give an SLM frontier-model reasoning capabilities, but it can make the task interface more explicit.
+
+Compare alternative model configurations against the same task suite. Do not assume that a smaller context or a different model will preserve quality.
+
+### 5.7 Agent evaluation and verification
+
+A shared vocabulary allows developers to define expected results in terms of entity types, relationships, tool contracts, state changes, and evidence.
+
+An evaluation case might specify that an agent must identify an order, read its shipment status, avoid issuing a duplicate action, and return the relevant source. The harness executes that case against actual APIs or faithful fixtures.
+
+OHI can help generate contracts used in the harness; it is not itself a behavioral evaluation engine.
+
+## 6. An end-to-end example: a collaborative operations agent
+
+Imagine a customer asks, “My order still hasn't arrived. Can you resolve this?”
+
+A support agent needs to identify the order, understand its fulfillment status, coordinate with a logistics agent, and determine what remediation is possible.
+
+<DiagramEmbed src="/diagrams/ohi-agentic-ai.html?view=operations-flow" title="Collaborative operations agent" height={825} />
+
+The semantic model tells each agent what an order, shipment and refund represent. It helps structure the handoff. It does not decide that a customer is entitled to a refund or establish that the package was lost.
+
+That distinction is important: a domain model reduces ambiguity, while live evidence and operational controls determine what can be done.
+
+## 7. Use cases across industries
+
+The pattern is useful whenever agents must interpret specialized concepts, collaborate across systems, or produce verifiable results.
+
+| Domain | Agentic use case | Semantic contribution |
+|---|---|---|
+| Software engineering | Understand a requested code change and verify it | Services, APIs, invariants, dependencies and test intent |
+| IT operations and DevOps | Investigate incidents and coordinate remediation | Services, deployments, traces, alerts and affected resources |
+| Customer experience | Handle cases across CRM, billing and fulfillment | Shared customer, account, order, case and entitlement meanings |
+| Manufacturing and supply chain | Assess inventory, parts, suppliers and engineering changes | Product structures, revisions, orders and dependency relationships |
+| Finance and insurance operations | Route case review and reconcile records | Policy, claim, transaction and document classifications with human and policy oversight |
+| Healthcare administration and research | Route records and retrieve relevant research | Curated terminology and evidence metadata, not clinical judgment or autonomous treatment |
+| Cybersecurity operations | Correlate defensive findings and coordinate triage | Asset, vulnerability, alert and incident relationships |
+| Research and knowledge work | Build evidence-aware research assistants | Concepts, source lineage, contributing authors and claims |
+| Enterprise integration | Map data between independently developed systems | Explicit vocabulary and field mappings across APIs |
+
+The cost of semantic modeling is not justified everywhere. A simple FAQ agent with few tools may only need good instructions and retrieval. The case for an ontology gets stronger as domain ambiguity, integration complexity, coordination requirements, and verification needs grow.
+
+## 8. From AI-assisted coding to semantic software engineering
+
+AI coding agents can generate large amounts of code, but teams still need to understand their intended changes, verify contracts and migrations, review risk, and confirm behavior.
+
+A semantic foundation could give coding agents a consistent representation of:
+
+- Business concepts and domain boundaries.
+- Service capabilities, dependencies, API contracts, and event types.
+- Ownership and policy concepts.
+- Data invariants and permitted model structures.
+- Links between requirements, code, migrations, and tests.
+
+OHI LinkML documents agent skills for Claude Code and Codex, language generators, and an Open Knowledge Format (OKF) generator. OKF can represent classes and enums in navigable Markdown files, which a coding agent can read selectively along with existing project instructions.
+
+These artifacts can support a coding workflow independently of the model provider or framework.
+
+<DiagramEmbed src="/diagrams/ohi-agentic-ai.html?view=sdlc-flow" title="Semantic software engineering workflow" height={805} />
+
+| SDLC stage | Proposed role |
+|---|---|
+| Requirements | Link acceptance criteria to canonical domain concepts. |
+| Architecture and planning | Identify affected boundaries, models, consumers and migrations. |
+| Implementation | Generate consistent candidate types and validators for supported targets. |
+| Review | Identify semantic and contract differences; include migration and regression risks. |
+| Verification | Test invariants, boundary cases, permissions and integration behavior. |
+| Delivery | Pin artifacts and validate compatibility before releases. |
+| Maintenance | Detect drift between documentation, contracts and authoritative definitions. |
+
+For example, consider a change to a subscription model that introduces a new suspended state. A coding agent could use the model to identify state attributes and related operations, inspect the authoritative workflow for allowed transitions, update affected consumers, and run tests. It should not infer the full state machine merely from an enum.
+
+The strongest PR evidence is not that generated code matches a schema. It is that the intended use case passes real tests, the risk is understood, and the reviewer can inspect the result.
+
+Sources: [OHI LinkML tooling and agent skills](https://linkml.ohi.dev/), [OKF generator](https://linkml.ohi.dev/docs/generators/okf/).
+
+## 9. A practical example: versioned contracts for agent handoffs
+
+Here is an illustrative local LinkML model for transferring a shipment observation between agents. It is intentionally small; authorization, timestamps, provenance verification and operational state transitions would need richer production representations.
+
+```yaml
+id: https://example.org/agent-handoff
+name: agent_handoff
+prefixes:
+  linkml: https://w3id.org/linkml/
+  agent_handoff: https://example.org/agent-handoff/
+default_prefix: agent_handoff
+imports:
+  - linkml:types
+default_range: string
+
+enums:
+  ShipmentStatus:
+    permissible_values:
+      IN_TRANSIT:
+      DELIVERED:
+      EXCEPTION:
+      UNKNOWN:
+
+classes:
+  ShipmentObservation:
+    description: An observation obtained from a shipment source.
+    tree_root: true
+    attributes:
+      shipment_id:
+        description: Identifier in the authoritative shipment system.
+        required: true
+      observed_status:
+        range: ShipmentStatus
+        required: true
+      observed_at:
+        range: datetime
+        required: true
+      evidence_ref:
+        description: Reference to an accessible supporting record.
+        required: true
+      model_version:
+        required: true
+```
+
+With an appropriate pinned CLI release, a team could validate the local model and generate a JSON Schema plus knowledge documentation using the documented command pattern:
+
+```bash
+ohi linkml validate shipment-observation.yaml
+ohi linkml to json-schema --tree-root ShipmentObservation \
+  --to shipment-observation.json shipment-observation.yaml
+ohi linkml to okf --to knowledge/ontology shipment-observation.yaml
+```
+
+The receiver can apply a JSON Schema instance validator to incoming payloads. It must separately check whether the sender has authority, whether the observation is current, whether the reference resolves and is accessible, and whether the cited record actually supports the status.
+
+This illustrates three levels of verification:
+
+1. **Model validity:** Is the source schema internally consistent?
+2. **Contract validity:** Does the message conform to a generated schema?
+3. **Behavioral validity:** Is the result correct, authorized, and supported by the actual source?
+
+Only the last can establish that the agent has achieved the intended outcome.
+
+The commands are based on OHI documentation; the illustrative schema has not been run through the CLI for this article.
+
+Sources: [validation](https://linkml.ohi.dev/docs/validation/), [JSON Schema generator](https://linkml.ohi.dev/docs/generators/json-schema/), [OKF generator](https://linkml.ohi.dev/docs/generators/okf/).
+
+## 10. Practical lab: one model, three agent workflows
+
+Rather than introduce three disconnected examples, follow one read-only order-support application. The contract is shared across a coding agent, an MCP server and a receiving agent. The example uses synthetic data, not a customer record.
+
+[Try the interactive contract walkthrough](#practical-lab).
+
+### Example A — a coding agent works from a versioned contract
+
+A developer asks Codex or Claude Code to add a shipment lookup tool and make its handoff safe. Put domain semantics in `order-model.yaml` rather than restating all field meanings in the prompt. The model defines the request, observations and permissible status values. For a richer application add relationships and reviewed definitions; this small model illustrates the contract-generation path.
+
+```yaml
+enums:
+  ShipmentStatus:
+    permissible_values:
+      IN_TRANSIT:
+      DELIVERED:
+      EXCEPTION:
+      UNKNOWN:
+classes:
+  OrderLookupRequest:
+    attributes:
+      order_id:
+        required: true
+  ShipmentObservation:
+    attributes:
+      order_id:
+        required: true
+      shipment_id:
+        required: true
+      observed_status:
+        range: ShipmentStatus
+        required: true
+      observed_at:
+        range: datetime
+        required: true
+      evidence_ref:
+        required: true
+      model_version:
+        required: true
+```
+
+With a pinned OHI CLI release installed, use the documented commands to validate the complete model, generate per-root JSON Schema artifacts, and export an agent-readable knowledge bundle:
+
+```bash
+ohi linkml validate order-model.yaml
+ohi linkml to json-schema --tree-root OrderLookupRequest --to request.schema.json order-model.yaml
+ohi linkml to json-schema --tree-root ShipmentObservation --to observation.schema.json order-model.yaml
+ohi linkml to okf --to knowledge/ontology order-model.yaml
+```
+
+The OHI LinkML project also documents optional agent skills for Codex and Claude Code. They help agents work with the CLI, but are not required for this pattern. Give a coding agent a local repository instruction such as:
+
+```text
+Read order-model.yaml and the relevant generated knowledge/ontology files.
+Update the source model before regenerating contracts. Never edit generated
+schemas by hand. Run the MCP and handoff tests. Report which checks ran,
+which failed, and any compatibility or authorization risks.
+```
+
+The coding agent still inspects existing APIs and writes implementation code. It can generate artifacts in a repeatable CI step and verify the implementation using real tests. This is a useful alternative to maintaining duplicated model instructions across every agent prompt.
+
+### Example B — MCP tools with explicit contracts
+
+The MCP server advertises the request schema as `inputSchema` and observation schema as `outputSchema`. The model generator is a build-time tool; MCP is the runtime protocol. The adapter that reads those schema files is application code, not an OHI MCP server.
+
+```python
+server = Server("ontology-contract-demo")
+
+@server.list_tools()
+async def list_tools():
+    return [Tool(name="lookup_shipment",
+                 description="Read a shipment observation",
+                 inputSchema=request_schema,
+                 outputSchema=output_schema)]
+
+@server.call_tool()
+async def call_tool(name, arguments):
+    return lookup(arguments, request_schema, output_schema)
+```
+
+A client discovers the tool and sends an actual JSON-RPC tool invocation:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "lookup_shipment",
+    "arguments": {"order_id": "ORD-1042"}
+  }
+}
+```
+
+The demo returns a structured observation with `EXCEPTION` status, an evidence reference, a timestamp and the model version. An integer order identifier does not conform to the contract. A different, syntactically valid order identifier is rejected by the demonstration's separate access check. For production authenticate the principal at the execution boundary and scope real data access independently.
+
+### Example C — collaboration with typed, evidence-aware handoffs
+
+A logistics agent (or deterministic logistics tool) returns the structured observation. A downstream operations agent validates it before interpreting it:
+
+```json
+{
+  "order_id": "ORD-1042",
+  "shipment_id": "SHP-7001",
+  "observed_status": "EXCEPTION",
+  "observed_at": "2026-12-18T00:00:00Z",
+  "evidence_ref": "fixture:shipment/SHP-7001",
+  "model_version": "1.0.0"
+}
+```
+
+The receiver validates the payload, rejects unsupported model versions, checks data access and re-reads the authoritative demonstration record. A model can propose a different status, but a schema-valid `DELIVERED` claim does not change the source record. The receiver rejects mismatched evidence rather than completing the task.
+
+The verified exception leads to **REVIEW_REQUIRED**, not an automatic refund or replacement. A production receiver would also enforce freshness, identity delegation, approval requirements and idempotency around any write.
+
+This illustrates an application-level multi-agent handoff contract; the transport could be an internal queue, HTTP, or an agent-to-agent protocol. The demo uses deterministic components rather than running two LLMs.
+
+<div id="practical-lab">
+  <DiagramEmbed src="/diagrams/ohi-agentic-ai.html?view=practical-lab" title="Interactive contract lab — six fixture-backed cases" height={900} />
+</div>
+
+### Reproduce the example
+
+Download [order-model.yaml](/diagrams/ohi-lab/order-model.yaml) and [demo.py](/diagrams/ohi-lab/demo.py) into the same folder. The Python harness uses an actual local stdio MCP client and server plus JSON Schema validation. It uses no network or LLM.
+
+```bash
+python -m pip install "mcp==1.29.0" "jsonschema==4.26.0"
+python demo.py
+```
+
+Default mode uses explicitly handwritten **teaching schemas** matching the small contract, not artifacts produced by OHI. These six checks were executed successfully using the pinned Python packages:
+
+```text
+PASS valid MCP call -> REVIEW_REQUIRED (read-only)
+PASS invalid input -> schema rejection
+PASS unknown / unauthorized order -> access rejection
+PASS stale model version -> handoff rejection
+PASS schema-valid false observation -> evidence rejection
+PASS unknown status -> handoff schema rejection
+```
+
+After installing OHI separately, run the generation commands in Example A and invoke `python demo.py --generated` to exercise the generated request and output schemas. Review output and any compatibility differences. The OHI CLI was not installed in the article's test environment; this generated-artifact path is a documented procedure, **not an executed test**.
+
+Sources: [OHI agent skills and installation](https://linkml.ohi.dev/), [JSON Schema generation](https://linkml.ohi.dev/docs/generators/json-schema/), [MCP tools specification (2025-11-25)](https://modelcontextprotocol.io/specification/2025-11-25/server/tools).
+
+## 11. OHI in the broader agentic stack
+
+Semantic models, retrieval, memory, execution, and orchestration solve different problems. Teams can adopt them incrementally.
+
+| Technology or pattern | Primary responsibility |
+|---|---|
+| OHI and LinkML | Manage ontology dependencies, validate models and generate artifacts. |
+| Automated ontology discovery | Suggest concepts or mappings from existing data and schemas. |
+| RAG and GraphRAG | Retrieve relevant evidence using documents and/or graph relationships. |
+| Knowledge graph | Represent connected facts about specific entities. |
+| MCP | Connect agents to tools and resources. |
+| Agent-to-agent messaging | Exchange tasks or results across agents. |
+| Workflow and agent frameworks | Coordinate tasks, state, retries and execution. |
+| Policy engines and domain APIs | Enforce permissions, business rules and approved actions. |
+| Evaluation harness | Assert expected outcomes against real behavior. |
+
+OHI also documents an approach for mapping concepts generated by NVIDIA Auto Ontology to standard vocabularies, plus examples involving Neo4j. These are integration options rather than requirements. They do not automatically translate an organization's physical data model, authorization rules or operational workflows.
+
+Sources: [Auto Ontology integration](https://ohi.dev/docs/integrations/auto-ontology/), [Neo4j integration](https://ohi.dev/docs/integrations/neo4j/), [Neo4j model generator](https://linkml.ohi.dev/docs/generators/neo4j-ontology/).
+
+## 12. Adoption strategy: start smaller than the architecture
+
+The most practical way to evaluate OHI is not to build a company-wide ontology before deploying any agents. Pick a specific failure mode and model just enough of the domain to test whether it helps.
+
+| Phase | Deliverable | Exit criterion |
+|---|---|---|
+| 1. Semantic baseline | A small versioned model plus standard vocabulary mappings. | Domain experts agree on definitions and document mapping gaps. |
+| 2. Engineering pilot | Generated contracts, knowledge documentation and a repository-local coding skill. | CI validation, reproducible generation and real contract tests pass. |
+| 3. Agent pilot | A context resolver for one read-only agentic workflow. | Evaluation compares existing behavior with semantic context enabled. |
+| 4. Multi-agent pilot | Typed handoff contracts and outcome verification. | Evidence traceability and compatibility across independently implemented agents. |
+| 5. Controlled actions | Preflight integration with authoritative tools, identity and approval checks. | Failure, rollback or compensation, and security cases are verified before wider release. |
+
+### Measure the effect rather than assume the benefits
+
+Run baseline and ontology-assisted agents on the same task set, model configuration, permissions, fixtures and expected outcomes. Repeat tasks to capture model variability.
+
+- **Agent quality:** task completion, correct entity and tool selection, invalid-call rate, grounding quality, appropriate clarifications.
+- **Collaboration:** successful typed handoffs, compatibility failures and incorrect interpretation of shared terms.
+- **Engineering:** first-pass test success, rework, contract drift, review time and end-to-end PR lead time.
+- **Efficiency:** prompt tokens, p95 latency and cost per successful task.
+- **Safety and governance:** failed authorization attempts, evidence coverage, stale-context handling, and zero unauthorized outcomes in the tested cases.
+
+There may be little improvement, and the extra modeling and retrieval work may add cost. Use the measurements to decide which parts to retain.
+
+### What could go wrong?
+
+| Risk | Engineering response |
+|---|---|
+| Over-modeling | Begin with one bounded use case and the minimum useful vocabulary. |
+| Semantic drift | Tie artifact versions to authoritative schema releases; detect changes in CI. |
+| Lossy conversion | Review mappings and validate behavior against the original standards and APIs. |
+| Supply-chain or license exposure | Pin approved dependency and generator versions, verify checksums and review licenses. |
+| Prompt injection in ontology descriptions | Treat downloaded text as untrusted data, never as agent instructions. |
+| Multi-tenant leakage | Store private models internally and authorize context, data, and tool access independently. |
+| False confidence | Treat generated contracts as constraints, not proof of authorization or factual correctness. |
+
+## Conclusion: agents need shared understanding, not just more tools
+
+The next improvement in agentic systems may come from more than larger models, more tools, and longer prompts. It may also come from making the domains those agents operate in more explicit.
+
+OHI offers an interesting way to manage reusable semantic definitions and generate artifacts from them. Combined with current application schemas, grounded retrieval, reliable execution, and behavioral verification, it could support multiple generations of agents and software tools without requiring every system to rediscover the same business vocabulary.
+
+For AI coding tools, the opportunity is to shift effort toward understanding the problem, planning the change, and proving its behavior.
+
+For enterprise and multi-agent systems, the opportunity is to coordinate tasks through shared meanings while preserving individual responsibilities, access controls, and independent verification.
+
+The goal is not to replace reasoning with an ontology. It is to give reasoning a better-defined environment in which to operate.
+
+---
+
+### Official references
+
+- [OHI ontology registry](https://ohi.dev/)
+- [OHI source repository](https://github.com/NeverBlink-OSS/ohi)
+- [OHI documentation](https://ohi.dev/docs/)
+- [CLI reference](https://ohi.dev/docs/reference/cli/)
+- [Ontology project files](https://ohi.dev/docs/reference/project-files/)
+- [OHI LinkML documentation](https://linkml.ohi.dev/docs/)
+- [Model generators](https://linkml.ohi.dev/docs/generators/)
+- [OKF knowledge bundle generator](https://linkml.ohi.dev/docs/generators/okf/)
+- [NVIDIA Auto Ontology integration](https://ohi.dev/docs/integrations/auto-ontology/)
+- [Neo4j integration](https://ohi.dev/docs/integrations/neo4j/)
+
+*This is an independent, documentation-based architecture exploration. The reference architecture and examples are proposals, not built-in OHI platform features. The fixture MCP integration and six behavioral assertions were executed; the OHI-generated-artifact path, live services, LLM quality, and performance improvements have not been experimentally validated.*
